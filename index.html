@@ -557,8 +557,11 @@ function _iterableToArrayLimit(r, l) { var t = null == r ? null : "undefined" !=
       return d.remove();
     }, 2400);
   };
-  var _result = function result(id, lv, won, secs, reached) {
+  var _result = function result(id, lv, won, secs, reached, wasFirst) {
     if (won && !BOSS && !reached && lv > starsOf(id)) {
+      S.lv[id] = lv;
+      save();
+      wasFirst = true;
       show('play');
       scene([{
         w: 'mon',
@@ -571,7 +574,7 @@ function _iterableToArrayLimit(r, l) { var t = null == r ? null : "undefined" !=
         t: T('s9')
       }], function () {
         return reach(lv, function () {
-          PEND = 1;
+          PEND = 0;
           scene([{
             w: 'mini',
             t: T('b1')
@@ -580,7 +583,7 @@ function _iterableToArrayLimit(r, l) { var t = null == r ? null : "undefined" !=
             t: T('b2')
           }], function () {
             PEND = 0;
-            _result(id, lv, won, secs, true);
+            _result(id, lv, won, secs, true, true);
           });
         });
       });
@@ -608,7 +611,7 @@ function _iterableToArrayLimit(r, l) { var t = null == r ? null : "undefined" !=
       $('resc').innerHTML = '<div class="ic">' + (won ? '🏆' : '🤔') + '</div><h2>' + (won ? T('win') : T('lose')) + '</h2><div class="how">' + msg + (coins ? '<br>' + T('coinsw', coins) : '') + '</div><div class="btns"><button class="bb gr" data-a="map">' + T('map') + '</button><button class="bb" data-a="boss">' + T('retry') + '</button></div>';
     } else {
       if (won) {
-        var first = lv > starsOf(id);
+        var first = wasFirst || lv > starsOf(id);
         coins = first ? 5 + 5 * lv : 3;
         if (first) {
           S.lv[id] = lv;
