@@ -142,7 +142,7 @@ input{font:inherit;font-size:18px;width:100%;padding:10px 14px;border-radius:14p
 <body>
 <div id="map" class="scr on">
   <div id="top"><div class="av" id="av"></div><div id="hello"></div><span class="pill" id="stars"></span><span class="pill" id="coins"></span><span id="cloud" style="font-size:13px"></span><button class="tb" id="saveb" aria-label="Save code">💾</button><button class="tb" id="shopb"></button><button class="tb" id="langb" aria-label="Language">🌐</button></div>
-  <div id="hero"><h1 id="ttl">Brain Island!</h1><p id="sub"></p><div class="isl"></div><div class="btns" style="position:relative;z-index:2"><button class="bb" id="storyb"></button></div><span class="tree" style="left:12%">🌴</span><span class="tree" style="right:12%">🏝️</span></div>
+  <div id="hero"><h1 id="ttl">Brain Island!</h1><p id="sub"></p><div class="isl"></div><div class="btns" style="position:relative;z-index:2"><button class="bb" id="storyb"></button></div><div id="savest" style="position:relative;z-index:2;display:inline-block;margin-top:10px;padding:6px 14px;border-radius:99px;font-weight:700;font-size:15px"></div><span class="tree" style="left:12%">🌴</span><span class="tree" style="right:12%">🏝️</span></div>
   <div class="zones" id="zones"></div>
 </div>
 <div id="intro" class="scr"><div class="panel"><div class="big" id="introc"></div></div></div>
@@ -177,6 +177,20 @@ function _iterableToArrayLimit(r, l) { var t = null == r ? null : "undefined" !=
     } catch (e) {}
     try {
       window.name = 'BI:' + j;
+    } catch (e) {}
+    try {
+      document.cookie = 'bi1=' + makeCode() + ';max-age=31536000;path=/;SameSite=Lax';
+    } catch (e) {}
+    try {
+      var r = indexedDB.open('brainIsland', 1);
+      r.onupgradeneeded = function () {
+        return r.result.createObjectStore('s');
+      };
+      r.onsuccess = function () {
+        try {
+          r.result.transaction('s', 'readwrite').objectStore('s').put(j, 'save');
+        } catch (e) {}
+      };
     } catch (e) {}
     if (CLOUD) {
       clearTimeout(CLOUDT);
@@ -287,6 +301,8 @@ function _iterableToArrayLimit(r, l) { var t = null == r ? null : "undefined" !=
     $('shopb').textContent = T('shop');
     $('ttl').textContent = S.lang === 'zh' ? '烧脑岛！' : S.lang === 'fr' ? "L'Île Casse-tête !" : 'Brain Island!';
     $('sub').textContent = T('sub');
+    $('savest').textContent = canSave() ? T('canSave') : T('noSave');
+    $('savest').style.background = canSave() ? '#2a9d8f' : '#e11d48';
     $('storyb').textContent = T('story');
     var t = total();
     $('zones').innerHTML = ZONES.map(function (z, i) {
@@ -1012,6 +1028,14 @@ function _iterableToArrayLimit(r, l) { var t = null == r ? null : "undefined" !=
       return '<button data-l="' + k + '" class="' + (S.lang === k ? 'cur' : '') + '">' + n + '</button>';
     }).join('');
   };
+  var canSave = function canSave() {
+    try {
+      localStorage.setItem('bi_t', '1');
+      return localStorage.getItem('bi_t') === '1';
+    } catch (e) {
+      return false;
+    }
+  };
   /* ---------- words ---------- */
   var L = {
     en: {
@@ -1057,6 +1081,8 @@ function _iterableToArrayLimit(r, l) { var t = null == r ? null : "undefined" !=
       baoq: 'Give each friend the pizza they want',
       wrong: 'Not right yet. Read the clues again!',
       z0: 'Puzzle Beach',
+      canSave: "✅ Saving works here. Your stars will stay!",
+      noSave: "❌ This browser can't save! Open it in the Safari app, not a Private tab and not inside another app.",
       launchq: "Throw the blob up to the ⭐! It is {0} high.",
       launchh: "Each kg on the seesaw throws you {0} high. Pick the right rock!",
       launchlow: "Only {0} high. Too low!",
@@ -1190,6 +1216,8 @@ function _iterableToArrayLimit(r, l) { var t = null == r ? null : "undefined" !=
       baoq: '给每个朋友他想要的披萨',
       wrong: '还不对，再看看提示！',
       z0: '益智海滩',
+      canSave: "✅ 这里可以保存，星星会一直在！",
+      noSave: "❌ 这个浏览器不能保存！请用 Safari 打开，不要用无痕模式，也不要在别的应用里打开。",
       launchq: "把小团子弹到⭐那里！高度是 {0}。",
       launchh: "跷跷板上每1公斤能弹 {0} 高。选对石头！",
       launchlow: "只弹了 {0} 高，太低了！",
@@ -1323,6 +1351,8 @@ function _iterableToArrayLimit(r, l) { var t = null == r ? null : "undefined" !=
       baoq: 'Donne à chaque ami la pizza qu’il veut',
       wrong: 'Pas encore. Relis les indices !',
       z0: 'Plage des énigmes',
+      canSave: "✅ La sauvegarde marche ici. Tes étoiles resteront !",
+      noSave: "❌ Ce navigateur ne peut pas sauvegarder ! Ouvre-le dans Safari, pas en navigation privée ni dans une autre appli.",
       launchq: "Envoie la boule jusqu’à ⭐ ! Elle est à {0} de haut.",
       launchh: "Chaque kg sur la bascule t’envoie à {0} de haut. Choisis le bon caillou !",
       launchlow: "Seulement {0} de haut. Trop bas !",
@@ -3239,6 +3269,32 @@ function _iterableToArrayLimit(r, l) { var t = null == r ? null : "undefined" !=
   document.addEventListener('click', function (e) {
     if (!e.target.closest('#langm') && e.target.id !== 'langb') $('langm').classList.remove('on');
   });
+  try {
+    if (!total()) {
+      var m = document.cookie.match(/(?:^|; )bi1=([^;]+)/);
+      if (m) readCode(decodeURIComponent(m[1]));
+    }
+  } catch (e) {}
+  try {
+    if (!total() && window.indexedDB) {
+      var r = indexedDB.open('brainIsland', 1);
+      r.onupgradeneeded = function () {
+        return r.result.createObjectStore('s');
+      };
+      r.onsuccess = function () {
+        try {
+          var g = r.result.transaction('s', 'readonly').objectStore('s').get('save');
+          g.onsuccess = function () {
+            if (g.result && !total()) {
+              mergeIn(JSON.parse(g.result));
+              save();
+              drawMap();
+            }
+          };
+        } catch (e) {}
+      };
+    }
+  } catch (e) {}
   drawMap();
   $('storyb').onclick = function () {
     return opening();
