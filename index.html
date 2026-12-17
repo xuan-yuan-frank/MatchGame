@@ -347,8 +347,134 @@ function _iterableToArrayLimit(r, l) { var t = null == r ? null : "undefined" !=
     }], done);
   };
   var reach = function reach(lv, done) {
-    var st = $('stage');
+    var ways = [reachBoxes, reachLaunch, reachLock, reachStones];
+    var i;
+    do {
+      i = rnd(ways.length);
+    } while (i === LASTR);
+    LASTR = i;
     if (CUR) CUR.stop();
+    $('ptitle').textContent = T('s9');
+    $('hud').textContent = '';
+    $('hintb').hidden = true;
+    ways[i](lv, done);
+  };
+  var gotIt = function gotIt(done) {
+    $('rmsg').textContent = T('got');
+    sfx.win();
+    setTimeout(done, 900);
+  };
+  var reachLaunch = function reachLaunch(lv, done) {
+    var st = $('stage');
+    var m = lv <= 2 ? 2 : 3,
+      ans = 2 + rnd(4),
+      H = ans * m;
+    var opts = shuf([ans, ans + 1, ans - 1, ans + 2].filter(function (x) {
+      return x > 0;
+    })).slice(0, 4);
+    st.innerHTML = '<div class="q"><div class="t">🪨 ' + T('launchq', H) + '</div><div>' + T('launchh', m) + '</div></div><div class="reach" style="align-items:flex-end;min-height:220px"><div style="font-size:50px">🧺</div><div class="shelf" style="height:' + H * 14 + 'px"><b>⭐</b></div><div>' + CH.small.replace('width="70" height="84"', 'width="50" height="60"') + '</div></div><div class="info" id="rmsg"></div><div class="opts" id="lo">' + opts.map(function (o) {
+      return '<button class="opt" data-v="' + o + '">🪨 ' + o + ' kg</button>';
+    }).join('') + '</div>';
+    $('lo').onclick = function (e) {
+      var b = e.target.closest('[data-v]');
+      if (!b) return;
+      var v = +b.dataset.v;
+      if (v === ans) {
+        b.classList.add('ok');
+        gotIt(done);
+      } else {
+        sfx.bad();
+        b.classList.add('no');
+        $('rmsg').textContent = T(v < ans ? 'launchlow' : 'launchhigh', v * m);
+      }
+    };
+  };
+  var reachLock = function reachLock(lv, done) {
+    var st = $('stage');
+    var a, b2, c;
+    do {
+      a = 1 + rnd(5);
+      b2 = a + 1 + rnd(3);
+      c = a + b2;
+    } while (c > 9);
+    var hard = lv >= 3;
+    var clues = [hard ? T('lc1b', a + b2) : T('lc1', a), T('lc2', b2 - a), T('lc3')];
+    if (hard) clues.push(T('lc4'));
+    var v = [1, 1, 1];
+    st.innerHTML = '<div class="q"><div class="t">🔒 ' + T('lockq') + '</div>' + clues.map(function (x) {
+      return '<div class="clue" style="font-size:18px;margin-top:4px">' + x + '</div>';
+    }).join('') + '</div><div class="pad" id="lk"></div><div class="info" id="rmsg"></div><button class="bb" id="lko">🔓 ' + T('check') + '</button>';
+    var draw = function draw() {
+      $('lk').innerHTML = v.map(function (x, i) {
+        return '<div style="display:flex;flex-direction:column;gap:4px;align-items:center"><button data-i="' + i + '" data-d="1">▲</button><div style="font-size:40px;font-weight:800;color:#fff">' + x + '</div><button data-i="' + i + '" data-d="-1">▼</button></div>';
+      }).join('');
+    };
+    draw();
+    $('lk').onclick = function (e) {
+      var x = e.target.closest('[data-i]');
+      if (!x) return;
+      var i = +x.dataset.i;
+      v[i] = (v[i] - 1 + +x.dataset.d + 9) % 9 + 1;
+      sfx.tap();
+      draw();
+    };
+    $('lko').onclick = function () {
+      if (v[0] === a && v[1] === b2 && v[2] === c) gotIt(done);else {
+        sfx.bad();
+        $('rmsg').textContent = T('wrong');
+      }
+    };
+  };
+  var reachStones = function reachStones(lv, done) {
+    var st = $('stage');
+    var k = [1, 2, 2, 3, 5][lv - 1],
+      s0 = k * (1 + rnd(3)),
+      cols = 5;
+    var at = 0;
+    var col = _toConsumableArray(Array(cols)).map(function (_, i) {
+      var good = s0 + k * (i + 1);
+      var set = new Set([good]);
+      while (set.size < 3) {
+        var d = good + pick([-2, -1, 1, 2, k + 1, -(k + 1)]);
+        if (d > 0) set.add(d);
+      }
+      return shuf(_toConsumableArray(set)).map(function (x) {
+        return {
+          x: x,
+          g: x === good
+        };
+      });
+    });
+    st.innerHTML = '<div class="q"><div class="t">🐸 ' + T('stoneq', k, s0) + '</div></div><div class="reach" style="background:linear-gradient(#bfe9ff,#4cc9f0);flex-direction:column;align-items:stretch;padding:10px;min-height:0"><div style="display:flex;justify-content:space-between;align-items:center"><span style="font-size:34px">🏝️ ' + s0 + '</span><span style="font-size:34px">🌴⭐</span></div><div id="rv" style="display:grid;grid-template-columns:repeat(' + cols + ',minmax(0,1fr));gap:6px;margin-top:8px"></div></div><div class="info" id="rmsg"></div>';
+    var draw = function draw() {
+      $('rv').innerHTML = col.map(function (c, i) {
+        return '<div style="display:grid;gap:6px">' + c.map(function (o, j) {
+          return '<button class="cell" data-c="' + i + '" data-j="' + j + '" style="min-height:52px;border-radius:50%;background:' + (i < at && o.g ? '#8ee69a' : '#cbd5e1') + ';font-size:20px">' + (i < at && o.g ? '🐸' : o.x) + '</button>';
+        }).join('') + '</div>';
+      }).join('');
+    };
+    draw();
+    $('rv').onclick = function (e) {
+      var b = e.target.closest('[data-c]');
+      if (!b) return;
+      var i = +b.dataset.c;
+      if (i !== at) return;
+      var o = col[i][+b.dataset.j];
+      if (o.g) {
+        at++;
+        sfx.tap();
+        draw();
+        if (at === cols) gotIt(done);
+      } else {
+        sfx.bad();
+        at = 0;
+        draw();
+        $('rmsg').textContent = T('splash');
+      }
+    };
+  };
+  var reachBoxes = function reachBoxes(lv, done) {
+    var st = $('stage');
     var k = [2, 2, 3, 3, 4][lv - 1],
       m = [3, 4, 4, 5, 6][lv - 1];
     var parts = _toConsumableArray(Array(k)).map(function () {
@@ -931,6 +1057,18 @@ function _iterableToArrayLimit(r, l) { var t = null == r ? null : "undefined" !=
       baoq: 'Give each friend the pizza they want',
       wrong: 'Not right yet. Read the clues again!',
       z0: 'Puzzle Beach',
+      launchq: "Throw the blob up to the ⭐! It is {0} high.",
+      launchh: "Each kg on the seesaw throws you {0} high. Pick the right rock!",
+      launchlow: "Only {0} high. Too low!",
+      launchhigh: "{0} high. Too high, you flew past it!",
+      lockq: "The ⭐ is locked in a box! Find the 3-number code.",
+      lc1: "Number 1 is {0}.",
+      lc1b: "Number 1 + Number 2 = {0}.",
+      lc2: "Number 2 is Number 1 + {0}.",
+      lc3: "Number 3 = Number 1 + Number 2.",
+      lc4: "Hint: try small numbers for Number 1!",
+      stoneq: "Hop across the river! Count by {0}s from {1}. Tap one stone in each column, left to right.",
+      splash: "Splash! 💦 Wrong stone. Start again!",
       b1: "Hey look, I'm growing!",
       b2: "Yes, that's because you are growing and you are learning.",
       s1: "Welcome to Brain Island!",
@@ -1052,6 +1190,18 @@ function _iterableToArrayLimit(r, l) { var t = null == r ? null : "undefined" !=
       baoq: '给每个朋友他想要的披萨',
       wrong: '还不对，再看看提示！',
       z0: '益智海滩',
+      launchq: "把小团子弹到⭐那里！高度是 {0}。",
+      launchh: "跷跷板上每1公斤能弹 {0} 高。选对石头！",
+      launchlow: "只弹了 {0} 高，太低了！",
+      launchhigh: "弹了 {0} 高，太高了，飞过头了！",
+      lockq: "⭐被锁在箱子里！找出3位数密码。",
+      lc1: "第1个数是 {0}。",
+      lc1b: "第1个数 + 第2个数 = {0}。",
+      lc2: "第2个数 = 第1个数 + {0}。",
+      lc3: "第3个数 = 第1个数 + 第2个数。",
+      lc4: "提示：第1个数试试小的！",
+      stoneq: "跳过小河！从 {1} 开始，每次加 {0}。每一列点一块石头，从左到右。",
+      splash: "扑通！💦 踩错了，重新开始！",
       b1: "嘿，快看，我在长大！",
       b2: "对呀，因为你在长大，你在学习。",
       s1: "欢迎来到烧脑岛！",
@@ -1173,6 +1323,18 @@ function _iterableToArrayLimit(r, l) { var t = null == r ? null : "undefined" !=
       baoq: 'Donne à chaque ami la pizza qu’il veut',
       wrong: 'Pas encore. Relis les indices !',
       z0: 'Plage des énigmes',
+      launchq: "Envoie la boule jusqu’à ⭐ ! Elle est à {0} de haut.",
+      launchh: "Chaque kg sur la bascule t’envoie à {0} de haut. Choisis le bon caillou !",
+      launchlow: "Seulement {0} de haut. Trop bas !",
+      launchhigh: "{0} de haut. Trop haut, tu l’as dépassée !",
+      lockq: "⭐ est enfermée dans une boîte ! Trouve le code à 3 chiffres.",
+      lc1: "Le chiffre 1 est {0}.",
+      lc1b: "Chiffre 1 + chiffre 2 = {0}.",
+      lc2: "Le chiffre 2 = chiffre 1 + {0}.",
+      lc3: "Le chiffre 3 = chiffre 1 + chiffre 2.",
+      lc4: "Astuce : essaie un petit chiffre 1 !",
+      stoneq: "Traverse la rivière ! Compte de {0} en {0} à partir de {1}. Touche une pierre par colonne, de gauche à droite.",
+      splash: "Plouf ! 💦 Mauvaise pierre. Recommence !",
       b1: "Hé, regarde, je grandis !",
       b2: "Oui, c'est parce que tu grandis et que tu apprends.",
       s1: "Bienvenue sur l'Île Casse-tête !",
@@ -1500,6 +1662,7 @@ function _iterableToArrayLimit(r, l) { var t = null == r ? null : "undefined" !=
   $('scene').onclick = function () {
     if (_SCN) _SCN();
   };
+  var LASTR = -1;
   var CUR = null,
     BOSS = null;
   $('hintb').onclick = function () {
