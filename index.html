@@ -306,7 +306,7 @@ function _iterableToArrayLimit(r, l) { var t = null == r ? null : "undefined" !=
     $('storyb').textContent = T('story');
     var t = total();
     $('zones').innerHTML = ZONES.map(function (z, i) {
-      var lk = t < z.need;
+      var lk = false;
       return '<section class="zone' + (lk ? ' lockz' : '') + '" style="background:' + z.c + '"><h2>' + z.ic + ' ' + T('z' + i) + (lk ? '<small>' + T('need', z.need) + '</small>' : '') + '</h2><div class="games">' + z.g.map(function (id) {
         var s = id === 'boss' ? '🏆'.repeat(Math.min(S.trophy, 5)) || '—' : '★'.repeat(starsOf(id)) + '<span class="e">' + '★'.repeat(5 - starsOf(id)) + '</span>';
         return '<button class="g' + (lk ? ' lock' : '') + '" data-g="' + id + '"><b>' + ICON[id] + '</b><span>' + T('n_' + id) + '</span><span class="st">' + s + '</span></button>';
@@ -586,7 +586,7 @@ function _iterableToArrayLimit(r, l) { var t = null == r ? null : "undefined" !=
   var openIntro = function openIntro(id) {
     var lvs = id === 'boss' ? '' : '<div class="lvls">' + [1, 2, 3, 4, 5].map(function (n) {
       var d = starsOf(id) >= n,
-        lk = n > starsOf(id) + 1;
+        lk = false;
       return '<button class="lv' + (d ? ' done' : '') + (lk ? ' lk' : '') + '" data-l="' + n + '"' + (lk ? ' disabled' : '') + '>' + (lk ? '🔒' : n) + '<small>' + (d ? '★' : '') + '</small>' + (bestOf(id, n) ? '<em>⏱' + fmt(bestOf(id, n)) + '</em>' : '') + '</button>';
     }).join('') + '</div>';
     $('introc').innerHTML = '<div class="ic">' + ICON[id] + '</div><h2>' + T('n_' + id) + '</h2><h3 style="text-align:center">' + T('howto') + '</h3>' + steps(id) + lvs + '<div class="btns"><button class="bb gr" id="ib">' + T('back') + '</button>' + (id === 'boss' ? '<button class="bb" id="ip">' + T('play') + '</button>' : '') + '</div>';
